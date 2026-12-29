@@ -1,1 +1,98 @@
+:root {
+  --brand-primary: #0f766e;
+  --brand-dark: #115e59;
+  --brand-light: #ccfbf1;
+}
 
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: #f1f5f9;
+  color: #0f172a;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card-glass {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+}
+
+.btn-primary {
+  background-color: var(--brand-primary);
+  color: #ffffff;
+  transition: background-color 0.2s, transform 0.1s;
+}
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--brand-dark);
+}
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.selfie-preview {
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 0.75rem;
+}
+
+/* Status badges */
+.badge-normal {
+  background-color: #dcfce7;
+  color: #166534;
+}
+.badge-warn {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+.badge-danger {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+/* Print CSS A4 */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 10pt;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .card-glass {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse !important;
+  }
+
+  th, td {
+    border: 1px solid #334155 !important;
+    padding: 4px 6px !important;
+    font-size: 8.5pt !important;
+  }
+}
+
+.print-only {
+  display: none;
+}
