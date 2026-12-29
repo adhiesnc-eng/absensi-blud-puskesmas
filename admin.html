@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Admin Absensi BLUD - UPTD Puskesmas Sampanahan</title>
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./assets/css/style.css" />
+</head>
+<body class="min-h-screen pb-14">
+  <!-- Header -->
+  <header class="bg-teal-700 text-white shadow-sm sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div>
+        <p class="text-[11px] uppercase tracking-wider text-teal-100 font-semibold">UPTD Puskesmas Sampanahan</p>
+        <h1 class="text-base sm:text-lg font-bold leading-tight">Panel Admin Absensi BLUD</h1>
+      </div>
+      <nav class="flex items-center gap-1.5 text-xs font-medium">
+        <a href="./index.html" class="px-2.5 py-1.5 rounded-lg bg-teal-800/80 hover:bg-teal-900">Absen</a>
+        <a href="./rekap.html" class="px-2.5 py-1.5 rounded-lg bg-teal-800/80 hover:bg-teal-900">Rekap</a>
+        <button id="btn-lock-admin" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 font-semibold">
+          Kunci
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-5">
+    <!-- Layar Login PIN Admin -->
+    <section id="admin-login-box" class="card-glass max-w-md mx-auto p-5 space-y-4">
+      <div>
+        <h2 class="text-base font-bold text-slate-800">Masuk Panel Admin</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Masukkan PIN Admin untuk mengelola pegawai, jam kerja, dan lokasi GPS Puskesmas.</p>
+      </div>
+
+      <div>
+        <label for="admin-pin-input" class="block text-xs font-semibold text-slate-700 mb-1">PIN Admin</label>
+        <div class="relative flex items-center">
+          <input id="admin-pin-input" type="password" inputmode="numeric" placeholder="Masukkan PIN admin" class="w-full px-3 py-2.5 pr-12 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          <button id="btn-toggle-admin-pin" type="button" class="absolute right-2.5 text-xs font-semibold text-slate-500 hover:text-slate-800">
+            Lihat
+          </button>
+        </div>
+      </div>
+
+      <p id="admin-login-err" class="hidden text-xs text-rose-600 font-medium"></p>
+
+      <button id="btn-admin-login" type="button" class="w-full py-2.5 rounded-xl btn-primary font-semibold text-sm">
+        Buka Panel Admin
+      </button>
+    </section>
+
+    <!-- Konten Utama Admin (Terbuka Setelah Lolos PIN) -->
+    <div id="admin-dashboard" class="hidden space-y-5">
+      <!-- Pantauan Cepat Hari Ini, Antrean Offline & Anomali -->
+      <section class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div class="card-glass p-3.5">
+          <p class="text-slate-500">Pegawai Aktif</p>
+          <p id="adm-stat-pegawai" class="text-xl font-bold text-slate-800 mt-0.5">0</p>
+        </div>
+        <div class="card-glass p-3.5">
+          <p class="text-slate-500">Log Absen Hari Ini</p>
+          <p id="adm-stat-today" class="text-xl font-bold text-teal-700 mt-0.5">0</p>
+        </div>
+        <div class="card-glass p-3.5">
+          <p class="text-slate-500">Antrean Offline</p>
+          <p id="adm-stat-queue" class="text-xl font-bold text-amber-700 mt-0.5">0</p>
+        </div>
+        <div class="card-glass p-3.5">
+          <p class="text-slate-500">Anomali GPS / HP Lain</p>
+          <p id="adm-stat-anomali" class="text-xl font-bold text-rose-700 mt-0.5">0</p>
+        </div>
+      </section>
+
+      <!-- Daftar Anomali Hari Ini (Fake GPS / Perangkat Berbeda) -->
+      <section class="card-glass p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800">Pantauan Anomali Hari Ini (Fake GPS / Perangkat Berbeda)</h2>
+          <button id="btn-sync-queue-admin" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900">
+            Sinkronkan Antrean
+          </button>
+        </div>
+        <div id="anomali-list" class="text-xs text-slate-600 divide-y divide-slate-100">
+          <p class="py-2 text-slate-400">Memuat pantauan anomali...</p>
+        </div>
+      </section>
+
+      <!-- Pengaturan Jam Kerja Reguler & Geofencing GPS Puskesmas -->
+      <section class="card-glass p-4 sm:p-5 space-y-4">
+        <h2 class="text-base font-bold text-slate-800">Pengaturan Jam Kerja Reguler &amp; Radius GPS Puskesmas</h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div>
+            <label for="cfg-jam-masuk" class="block font-semibold text-slate-700 mb-1">Jam Masuk Reguler</label>
+            <input id="cfg-jam-masuk" type="time" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+          <div>
+            <label for="cfg-toleransi" class="block font-semibold text-slate-700 mb-1">Toleransi Telat (Menit)</label>
+            <input id="cfg-toleransi" type="number" min="0" max="120" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+          <div>
+            <label for="cfg-jam-pulang" class="block font-semibold text-slate-700 mb-1">Jam Pulang (Senin-Kamis/Sabtu)</label>
+            <input id="cfg-jam-pulang" type="time" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+          <div>
+            <label for="cfg-jam-jumat" class="block font-semibold text-slate-700 mb-1">Jam Pulang Hari Jumat</label>
+            <input id="cfg-jam-jumat" type="time" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-2 border-t border-slate-100">
+          <div>
+            <label for="cfg-lat" class="block font-semibold text-slate-700 mb-1">Latitude Puskesmas</label>
+            <input id="cfg-lat" type="number" step="any" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono" />
+          </div>
+          <div>
+            <label for="cfg-lng" class="block font-semibold text-slate-700 mb-1">Longitude Puskesmas</label>
+            <input id="cfg-lng" type="number" step="any" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono" />
+          </div>
+          <div>
+            <label for="cfg-radius" class="block font-semibold text-slate-700 mb-1">Radius Geofencing (Meter)</label>
+            <input id="cfg-radius" type="number" min="10" max="5000" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button id="btn-ambil-gps-admin" type="button" class="px-3.5 py-2 rounded-xl border border-teal-600 text-teal-800 bg-teal-50 text-xs font-semibold hover:bg-teal-100">
+            Ambil Koordinat Lokasi Saat Ini
+          </button>
+          <button id="btn-simpan-settings" type="button" class="px-4 py-2 rounded-xl btn-primary text-xs font-bold">
+            Simpan Pengaturan Jam &amp; GPS
+          </button>
+        </div>
+        <p id="settings-msg" class="hidden text-xs font-semibold text-emerald-700"></p>
+      </section>
+
+      <!-- Kelola Data Pegawai BLUD -->
+      <section class="card-glass p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Kelola Data Pegawai BLUD</h2>
+            <p class="text-xs text-slate-500">Tambah, edit, reset PIN, atau nonaktifkan pegawai tanpa menghapus riwayat absen lama.</p>
+          </div>
+          <button id="btn-sync-sheets-pegawai" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800">
+            Sinkron Master ke Google Sheets
+          </button>
+        </div>
+
+        <!-- Form Tambah / Edit Pegawai -->
+        <form id="form-pegawai" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <input id="peg-id" type="hidden" />
+          <div>
+            <label for="peg-nip" class="block font-semibold text-slate-700 mb-1">NIP / NIK / ID</label>
+            <input id="peg-nip" type="text" placeholder="Opsional" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white" />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="peg-nama" class="block font-semibold text-slate-700 mb-1">Nama Lengkap *</label>
+            <input id="peg-nama" type="text" required placeholder="Nama pegawai BLUD" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white" />
+          </div>
+          <div>
+            <label for="peg-jabatan" class="block font-semibold text-slate-700 mb-1">Jabatan / Unit</label>
+            <input id="peg-jabatan" type="text" placeholder="Contoh: Perawat / Tata Usaha" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white" />
+          </div>
+          <div>
+            <label for="peg-pin" class="block font-semibold text-slate-700 mb-1">PIN (Reset/Baru)</label>
+            <input id="peg-pin" type="text" inputmode="numeric" placeholder="Kosongkan jika tetap" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white" />
+          </div>
+          <div>
+            <label for="peg-aktif" class="block font-semibold text-slate-700 mb-1">Status</label>
+            <select id="peg-aktif" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="true">Aktif</option>
+              <option value="false">Nonaktif</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-2 lg:col-span-6 flex items-center justify-end gap-2 pt-1">
+            <button id="btn-reset-form-peg" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-100">
+              Batal / Bersihkan
+            </button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg btn-primary font-bold">
+              Simpan Pegawai
+            </button>
+          </div>
+        </form>
+
+        <!-- Tabel Daftar Pegawai -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-300">
+                <th class="py-2 px-2.5">Nama Pegawai</th>
+                <th class="py-2 px-2.5">NIP/ID &amp; Jabatan</th>
+                <th class="py-2 px-2.5">PIN</th>
+                <th class="py-2 px-2.5">Status</th>
+                <th class="py-2 px-2.5">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="pegawai-tbody" class="divide-y divide-slate-200">
+              <tr><td colspan="5" class="py-4 text-center text-slate-400">Memuat daftar pegawai...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="./assets/js/config.js"></script>
+  <script src="./assets/js/firebase-db.js"></script>
+  <script src="./assets/js/gs-sync.js"></script>
+  <script src="./assets/js/fonnte.js"></script>
+  <script src="./assets/js/offline-queue.js"></script>
+  <script>
+    (() => {
+      const ADMIN_AUTH_KEY = "blud_admin_unlocked_session";
+      let pegawaiList = [];
+      let currentSettings = window.APP_CONFIG.defaults;
+
+      const el = {
+        btnLock: document.getElementById("btn-lock-admin"),
+        loginBox: document.getElementById("admin-login-box"),
+        pinInput: document.getElementById("admin-pin-input"),
+        btnTogglePin: document.getElementById("btn-toggle-admin-pin"),
+        loginErr: document.getElementById("admin-login-err"),
+        btnLogin: document.getElementById("btn-admin-login"),
+        dashboard: document.getElementById("admin-dashboard"),
+
+        statPegawai: document.getElementById("adm-stat-pegawai"),
+        statToday: document.getElementById("adm-stat-today"),
+        statQueue: document.getElementById("adm-stat-queue"),
+        statAnomali: document.getElementById("adm-stat-anomali"),
+        btnSyncQueue: document.getElementById("btn-sync-queue-admin"),
+        anomaliList: document.getElementById("anomali-list"),
+
+        cfgJamMasuk: document.getElementById("cfg-jam-masuk"),
+        cfgToleransi: document.getElementById("cfg-toleransi"),
+        cfgJamPulang: document.getElementById("cfg-jam-pulang"),
+        cfgJamJumat: document.getElementById("cfg-jam-jumat"),
+        cfgLat: document.getElementById("cfg-lat"),
+        cfgLng: document.getElementById("cfg-lng"),
+        cfgRadius: document.getElementById("cfg-radius"),
+        btnAmbilGps: document.getElementById("btn-ambil-gps-admin"),
+        btnSimpanSettings: document.getElementById("btn-simpan-settings"),
+        settingsMsg: document.getElementById("settings-msg"),
+
+        btnSyncSheets: document.getElementById("btn-sync-sheets-pegawai"),
+        formPegawai: document.getElementById("form-pegawai"),
+        pegId: document.getElementById("peg-id"),
+        pegNip: document.getElementById("peg-nip"),
+        pegNama: document.getElementById("peg-nama"),
+        pegJabatan: document.getElementById("peg-jabatan"),
+        pegPin: document.getElementById("peg-pin"),
+        pegAktif: document.getElementById("peg-aktif"),
+        btnResetForm: document.getElementById("btn-reset-form-peg"),
+        pegawaiTbody: document.getElementById("pegawai-tbody")
+      };
+
+      async function handleAdminLogin() {
+        el.loginErr.classList.add("hidden");
+        const raw = el.pinInput.value.trim();
+        if (!raw) {
+          el.loginErr.textContent = "Masukkan PIN admin terlebih dahulu.";
+          el.loginErr.classList.remove("hidden");
+          return;
+        }
+        const hash = await window.APP_CONFIG.hashPin(raw);
+        if (hash !== window.APP_CONFIG.defaultAdminPinHash) {
+          el.loginErr.textContent = "PIN admin tidak sesuai.";
+          el.loginErr.classList.remove("hidden");
+          return;
+        }
+        sessionStorage.setItem(ADMIN_AUTH_KEY, "1");
+        el.pinInput.value = "";
+        showDashboard();
+      }
+
+      function lockAdmin() {
+        sessionStorage.removeItem(ADMIN_AUTH_KEY);
+        el.dashboard.classList.add("hidden");
+        el.btnLock.classList.add("hidden");
+        el.loginBox.classList.remove("hidden");
+      }
+
+      function renderSettingsForm(s) {
+        el.cfgJamMasuk.value = s.jamMasuk || "07:30";
+        el.cfgToleransi.value = s.toleransiTerlambatMenit ?? 15;
+        el.cfgJamPulang.value = s.jamPulang || "14:00";
+        el.cfgJamJumat.value = s.jamPulangJumat || "11:30";
+        el.cfgLat.value = s.gps?.lat ?? 0;
+        el.cfgLng.value = s.gps?.lng ?? 0;
+        el.cfgRadius.value = s.gps?.radiusMeter ?? 100;
+      }
+
+      function renderPegawaiTable() {
+        if (!pegawaiList.length) {
+          el.pegawaiTbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">Belum ada data pegawai.</td></tr>`;
+          return;
+        }
+
+        el.pegawaiTbody.innerHTML = pegawaiList.map((p) => {
+          const aktif = p.status_aktif !== false;
+          const badge = aktif
+            ? `<span class="px-2 py-0.5 rounded-full badge-normal font-semibold">Aktif</span>`
+            : `<span class="px-2 py-0.5 rounded-full badge-danger font-semibold">Nonaktif</span>`;
+          const pinStatus = p.pin_hash ? "Terset" : "Tanpa PIN";
+
+          return `
+            <tr>
+              <td class="py-2 px-2.5 font-semibold text-slate-800">${p.nama || "-"}</td>
+              <td class="py-2 px-2.5 text-slate-600">${p.nip_nik ? p.nip_nik + " • " : ""}${p.jabatan || "-"}</td>
+              <td class="py-2 px-2.5 font-mono text-[11px]">${pinStatus}</td>
+              <td class="py-2 px-2.5">${badge}</td>
+              <td class="py-2 px-2.5 whitespace-nowrap space-x-1.5">
+                <button type="button" data-id="${p.id}" class="btn-edit-peg px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold">Edit</button>
+                <button type="button" data-id="${p.id}" class="btn-toggle-peg px-2 py-1 rounded bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 font-semibold">
+                  ${aktif ? "Nonaktifkan" : "Aktifkan"}
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        el.pegawaiTbody.querySelectorAll(".btn-edit-peg").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const p = pegawaiList.find((x) => x.id === btn.dataset.id);
+            if (!p) return;
+            el.pegId.value = p.id;
+            el.pegNip.value = p.nip_nik || "";
+            el.pegNama.value = p.nama || "";
+            el.pegJabatan.value = p.jabatan || "";
+            el.pegPin.value = "";
+            el.pegAktif.value = String(p.status_aktif !== false);
+            el.pegNama.focus();
+          });
+        });
+
+        el.pegawaiTbody.querySelectorAll(".btn-toggle-peg").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const p = pegawaiList.find((x) => x.id === btn.dataset.id);
+            if (!p) return;
+            await window.FirebaseDB.savePegawai({ ...p, status_aktif: p.status_aktif === false });
+            pegawaiList = await window.FirebaseDB.fetchMasterPegawai();
+            renderPegawaiTable();
+            updateStats();
+          });
+        });
+      }
+
+      async function updateStats() {
+        const today = window.APP_CONFIG.getTodayKey();
+        const todayAbsen = await window.FirebaseDB.fetchAbsenByDate(today);
+        const queueCount = window.OfflineQueue.getPendingCount();
+        const anomalies = todayAbsen.filter((r) => (r.gps_flag && r.gps_flag !== "Normal") || r.perangkat_berbeda);
+
+        el.statPegawai.textContent = pegawaiList.filter((p) => p.status_aktif !== false).length;
+        el.statToday.textContent = todayAbsen.length;
+        el.statQueue.textContent = queueCount;
+        el.statAnomali.textContent = anomalies.length;
+
+        if (!anomalies.length) {
+          el.anomaliList.innerHTML = `<p class="py-2 text-emerald-700 font-medium">Tidak ada indikasi Fake GPS atau perangkat berbeda hari ini.</p>`;
+        } else {
+          el.anomaliList.innerHTML = anomalies.map((a) => {
+            const reasons = [];
+            if (a.gps_flag && a.gps_flag !== "Normal") reasons.push(`GPS ${a.gps_flag}: ${a.gps_alasan || ""}`);
+            if (a.perangkat_berbeda) reasons.push(`Perangkat berbeda (${a.device_id || ""})`);
+            return `
+              <div class="py-2 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="font-bold text-slate-800">${a.nama}</span> (${a.jenis} ${a.jam}) —
+                  <span class="text-rose-700 font-medium">${reasons.join(" | ")}</span>
+                </div>
+                <span class="text-[11px] text-slate-500">Jarak: ${a.jarak_meter ?? "-"} m</span>
+              </div>
+            `;
+          }).join("");
+        }
+      }
+
+      async function showDashboard() {
+        el.loginBox.classList.add("hidden");
+        el.dashboard.classList.remove("hidden");
+        el.btnLock.classList.remove("hidden");
+
+        currentSettings = await window.FirebaseDB.fetchSettings();
+        renderSettingsForm(currentSettings);
+
+        pegawaiList = await window.FirebaseDB.fetchMasterPegawai();
+        renderPegawaiTable();
+        await updateStats();
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        el.btnTogglePin.addEventListener("click", () => {
+          const isPwd = el.pinInput.type === "password";
+          el.pinInput.type = isPwd ? "text" : "password";
+          el.btnTogglePin.textContent = isPwd ? "Sembunyi" : "Lihat";
+        });
+        el.btnLogin.addEventListener("click", handleAdminLogin);
+        el.btnLock.addEventListener("click", lockAdmin);
+
+        el.btnAmbilGps.addEventListener("click", () => {
+          if (!navigator.geolocation) return alert("Browser tidak mendukung GPS.");
+          el.btnAmbilGps.textContent = "Mengambil lokasi...";
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              el.cfgLat.value = pos.coords.latitude.toFixed(6);
+              el.cfgLng.value = pos.coords.longitude.toFixed(6);
+              el.btnAmbilGps.textContent = "Ambil Koordinat Lokasi Saat Ini";
+            },
+            (err) => {
+              alert("Gagal mengambil lokasi: " + err.message);
+              el.btnAmbilGps.textContent = "Ambil Koordinat Lokasi Saat Ini";
+            },
+            { enableHighAccuracy: true, timeout: 12000 }
+          );
+        });
+
+        el.btnSimpanSettings.addEventListener("click", async () => {
+          const next = {
+            jamMasuk: el.cfgJamMasuk.value || "07:30",
+            toleransiTerlambatMenit: Number(el.cfgToleransi.value ?? 15),
+            jamPulang: el.cfgJamPulang.value || "14:00",
+            jamPulangJumat: el.cfgJamJumat.value || "11:30",
+            gps: {
+              lat: Number(el.cfgLat.value || 0),
+              lng: Number(el.cfgLng.value || 0),
+              radiusMeter: Number(el.cfgRadius.value || 100)
+            }
+          };
+          currentSettings = await window.FirebaseDB.saveSettings(next);
+          el.settingsMsg.textContent = "Pengaturan jam kerja dan GPS berhasil disimpan.";
+          el.settingsMsg.classList.remove("hidden");
+        });
+
+        el.formPegawai.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const nama = el.pegNama.value.trim();
+          if (!nama) return;
+
+          const existingId = el.pegId.value.trim();
+          const existing = existingId ? pegawaiList.find((x) => x.id === existingId) : null;
+
+          let pinHash = existing ? (existing.pin_hash || "") : "";
+          const rawPin = el.pegPin.value.trim();
+          if (rawPin) {
+            pinHash = await window.APP_CONFIG.hashPin(rawPin);
+          }
+
+          await window.FirebaseDB.savePegawai({
+            id: existingId || undefined,
+            nip_nik: el.pegNip.value,
+            nama,
+            jabatan: el.pegJabatan.value,
+            pin_hash: pinHash,
+            status_aktif: el.pegAktif.value === "true"
+          });
+
+          el.formPegawai.reset();
+          el.pegId.value = "";
+          pegawaiList = await window.FirebaseDB.fetchMasterPegawai();
+          renderPegawaiTable();
+          updateStats();
+        });
+
+        el.btnResetForm.addEventListener("click", () => {
+          el.formPegawai.reset();
+          el.pegId.value = "";
+        });
+
+        el.btnSyncSheets.addEventListener("click", async () => {
+          el.btnSyncSheets.disabled = true;
+          el.btnSyncSheets.textContent = "Menyinkronkan...";
+          const res = await window.GSSync.sinkronMasterPegawai(pegawaiList);
+          alert(res.ok ? "Daftar pegawai dikirim ke Google Sheets (Master_Pegawai)." : ("Gagal/dilewati: " + (res.reason || res.error || "")));
+          el.btnSyncSheets.textContent = "Sinkron Master ke Google Sheets";
+          el.btnSyncSheets.disabled = false;
+        });
+
+        el.btnSyncQueue.addEventListener("click", async () => {
+          await window.OfflineQueue.syncAll();
+          await updateStats();
+        });
+
+        if (sessionStorage.getItem(ADMIN_AUTH_KEY) === "1") {
+          showDashboard();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

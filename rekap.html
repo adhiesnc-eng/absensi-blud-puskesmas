@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Rekap Absensi BLUD - UPTD Puskesmas Sampanahan</title>
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="./assets/css/style.css" />
+</head>
+<body class="min-h-screen pb-12">
+  <!-- Header -->
+  <header class="bg-teal-700 text-white shadow-sm sticky top-0 z-20 no-print">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div>
+        <p class="text-[11px] uppercase tracking-wider text-teal-100 font-semibold">UPTD Puskesmas Sampanahan</p>
+        <h1 class="text-base sm:text-lg font-bold leading-tight">Rekap &amp; Laporan Absensi BLUD</h1>
+      </div>
+      <nav class="flex items-center gap-1.5 text-xs font-medium">
+        <a href="./index.html" class="px-2.5 py-1.5 rounded-lg bg-teal-800/80 hover:bg-teal-900">Absen</a>
+        <a href="./admin.html" class="px-2.5 py-1.5 rounded-lg bg-teal-800/80 hover:bg-teal-900">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 pt-4 space-y-4">
+    <!-- Filter & Tombol Aksi -->
+    <section class="card-glass p-4 space-y-3 no-print">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+        <div>
+          <label for="filter-mode" class="block font-semibold text-slate-700 mb-1">Periode</label>
+          <select id="filter-mode" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+            <option value="HARIAN">Harian (Per Tanggal)</option>
+            <option value="BULANAN">Bulanan (Per Bulan)</option>
+          </select>
+        </div>
+
+        <div id="wrap-filter-tanggal">
+          <label for="filter-tanggal" class="block font-semibold text-slate-700 mb-1">Tanggal</label>
+          <input id="filter-tanggal" type="date" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+        </div>
+
+        <div id="wrap-filter-bulan" class="hidden">
+          <label for="filter-bulan" class="block font-semibold text-slate-700 mb-1">Bulan</label>
+          <input id="filter-bulan" type="month" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+        </div>
+
+        <div>
+          <label for="filter-nama" class="block font-semibold text-slate-700 mb-1">Pegawai</label>
+          <select id="filter-nama" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+            <option value="">Semua Pegawai</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="filter-status" class="block font-semibold text-slate-700 mb-1">Status / Flag</label>
+          <select id="filter-status" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+            <option value="">Semua Status</option>
+            <option value="Tepat Waktu">Tepat Waktu</option>
+            <option value="Terlambat">Terlambat</option>
+            <option value="Pulang Cepat">Pulang Cepat</option>
+            <option value="IZIN">Izin</option>
+            <option value="SAKIT">Sakit</option>
+            <option value="DL">Dinas Luar (DL)</option>
+            <option value="FAKE_GPS">Indikasi Fake GPS</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-muat-rekap" type="button" class="px-3.5 py-2 rounded-xl btn-primary font-semibold">
+            Muat Data
+          </button>
+          <button id="btn-export-xlsx" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-700 text-white font-semibold hover:bg-emerald-800">
+            Export Excel (.xlsx)
+          </button>
+          <button id="btn-cetak-a4" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white font-semibold hover:bg-slate-900">
+            Cetak Laporan A4
+          </button>
+        </div>
+        <span id="rekap-info" class="text-slate-500 font-medium">Menampilkan 0 data</span>
+      </div>
+    </section>
+
+    <!-- Ringkasan Statistik -->
+    <section class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs no-print">
+      <div class="card-glass p-3">
+        <p class="text-slate-500">Total Log</p>
+        <p id="stat-total" class="text-lg font-bold text-slate-800 mt-0.5">0</p>
+      </div>
+      <div class="card-glass p-3">
+        <p class="text-slate-500">Tepat Waktu</p>
+        <p id="stat-tepat" class="text-lg font-bold text-emerald-700 mt-0.5">0</p>
+      </div>
+      <div class="card-glass p-3">
+        <p class="text-slate-500">Terlambat / Cepat</p>
+        <p id="stat-telat" class="text-lg font-bold text-amber-700 mt-0.5">0</p>
+      </div>
+      <div class="card-glass p-3">
+        <p class="text-slate-500">Izin / Sakit / DL</p>
+        <p id="stat-khusus" class="text-lg font-bold text-sky-700 mt-0.5">0</p>
+      </div>
+      <div class="card-glass p-3">
+        <p class="text-slate-500">Flag Fake GPS</p>
+        <p id="stat-fake" class="text-lg font-bold text-rose-700 mt-0.5">0</p>
+      </div>
+    </section>
+
+    <!-- Area Laporan (Tampil di Layar & Cetak A4) -->
+    <section class="card-glass p-4 space-y-4">
+      <!-- Kop Laporan saat Cetak A4 -->
+      <div class="print-only text-center border-b-2 border-slate-900 pb-2 mb-3">
+        <h2 class="text-sm font-bold uppercase">PEMERINTAH KABUPATEN KOTABARU - DINAS KESEHATAN</h2>
+        <h3 class="text-base font-bold uppercase">UPTD PUSKESMAS SAMPANAHAN</h3>
+        <p class="text-[9pt]">Jl. Alam Unda No. 01, Desa Sampanahan Hilir, Kec. Sampanahan, Kab. Kotabaru</p>
+        <p id="print-periode-label" class="text-[9.5pt] font-semibold mt-1">LAPORAN REKAPITULASI ABSENSI PEGAWAI BLUD</p>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 border-b border-slate-300">
+              <th class="py-2 px-2.5">No</th>
+              <th class="py-2 px-2.5">Tanggal &amp; Jam</th>
+              <th class="py-2 px-2.5">Nama Pegawai</th>
+              <th class="py-2 px-2.5">Jenis</th>
+              <th class="py-2 px-2.5">Status</th>
+              <th class="py-2 px-2.5">Jarak &amp; GPS Flag</th>
+              <th class="py-2 px-2.5">Keterangan / Device</th>
+              <th class="py-2 px-2.5 no-print">Selfie</th>
+            </tr>
+          </thead>
+          <tbody id="rekap-tbody" class="divide-y divide-slate-200">
+            <tr>
+              <td colspan="8" class="py-6 text-center text-slate-500">Memuat data rekap...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Kolom Tanda Tangan Kepala UPTD Puskesmas (Cetak A4) -->
+      <div class="print-only pt-6 flex justify-end">
+        <div class="w-64 text-center text-[9.5pt] leading-snug">
+          <p>Sampanahan, <span id="print-tanggal-ttd"></span></p>
+          <p class="font-semibold">Kepala UPTD Puskesmas Sampanahan</p>
+          <div class="h-16"></div>
+          <p class="font-bold underline">( ............................................ )</p>
+          <p class="text-[8.5pt]">NIP. ..........................................</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Preview Foto Selfie -->
+  <div id="selfie-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-selfie-title" class="text-sm font-bold text-slate-800">Foto Selfie Absensi</h3>
+        <button id="btn-close-modal" type="button" class="text-xs font-bold text-slate-500 hover:text-slate-800">Tutup</button>
+      </div>
+      <img id="modal-selfie-img" alt="Foto Selfie Pegawai" class="w-full max-h-80 object-contain rounded-xl border border-slate-200 bg-slate-50" />
+      <p id="modal-selfie-meta" class="text-xs text-slate-600"></p>
+    </div>
+  </div>
+
+  <script src="./assets/js/config.js"></script>
+  <script src="./assets/js/firebase-db.js"></script>
+  <script>
+    (() => {
+      const el = {
+        filterMode: document.getElementById("filter-mode"),
+        wrapTanggal: document.getElementById("wrap-filter-tanggal"),
+        wrapBulan: document.getElementById("wrap-filter-bulan"),
+        filterTanggal: document.getElementById("filter-tanggal"),
+        filterBulan: document.getElementById("filter-bulan"),
+        filterNama: document.getElementById("filter-nama"),
+        filterStatus: document.getElementById("filter-status"),
+        btnMuat: document.getElementById("btn-muat-rekap"),
+        btnExport: document.getElementById("btn-export-xlsx"),
+        btnCetak: document.getElementById("btn-cetak-a4"),
+        rekapInfo: document.getElementById("rekap-info"),
+        statTotal: document.getElementById("stat-total"),
+        statTepat: document.getElementById("stat-tepat"),
+        statTelat: document.getElementById("stat-telat"),
+        statKhusus: document.getElementById("stat-khusus"),
+        statFake: document.getElementById("stat-fake"),
+        tbody: document.getElementById("rekap-tbody"),
+        printPeriode: document.getElementById("print-periode-label"),
+        printTtdDate: document.getElementById("print-tanggal-ttd"),
+        modal: document.getElementById("selfie-modal"),
+        modalTitle: document.getElementById("modal-selfie-title"),
+        modalImg: document.getElementById("modal-selfie-img"),
+        modalMeta: document.getElementById("modal-selfie-meta"),
+        btnCloseModal: document.getElementById("btn-close-modal")
+      };
+
+      let allRows = [];
+      let filteredRows = [];
+
+      function getDatesInMonth(ym) {
+        const [y, m] = ym.split("-").map(Number);
+        const daysInMonth = new Date(y, m, 0).getDate();
+        const todayStr = window.APP_CONFIG.getTodayKey();
+        const list = [];
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dateStr = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          if (dateStr <= todayStr) list.push(dateStr);
+        }
+        return list;
+      }
+
+      async function populatePegawaiFilter() {
+        const list = await window.FirebaseDB.fetchMasterPegawai();
+        el.filterNama.innerHTML = `<option value="">Semua Pegawai</option>`;
+        for (const p of list) {
+          const opt = document.createElement("option");
+          opt.value = p.id;
+          opt.textContent = p.nama;
+          el.filterNama.appendChild(opt);
+        }
+      }
+
+      function applyFilters() {
+        const namaId = el.filterNama.value;
+        const statusFilter = el.filterStatus.value;
+
+        filteredRows = allRows.filter((r) => {
+          if (namaId && r.id_pegawai !== namaId) return false;
+          if (!statusFilter) return true;
+          if (statusFilter === "FAKE_GPS") return r.gps_flag && r.gps_flag !== "Normal";
+          if (["IZIN", "SAKIT", "DL"].includes(statusFilter)) return r.jenis === statusFilter;
+          return r.status === statusFilter;
+        });
+
+        renderStats(filteredRows);
+        renderTable(filteredRows);
+      }
+
+      function renderStats(rows) {
+        el.statTotal.textContent = rows.length;
+        el.statTepat.textContent = rows.filter((r) => r.status === "Tepat Waktu").length;
+        el.statTelat.textContent = rows.filter((r) => r.status === "Terlambat" || r.status === "Pulang Cepat").length;
+        el.statKhusus.textContent = rows.filter((r) => ["IZIN", "SAKIT", "DL"].includes(r.jenis)).length;
+        el.statFake.textContent = rows.filter((r) => r.gps_flag && r.gps_flag !== "Normal").length;
+      }
+
+      function renderTable(rows) {
+        el.rekapInfo.textContent = `Menampilkan ${rows.length} catatan absensi`;
+        if (!rows.length) {
+          el.tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-500">Tidak ada data absensi untuk filter yang dipilih.</td></tr>`;
+          return;
+        }
+
+        el.tbody.innerHTML = rows.map((r, idx) => {
+          const isFake = r.gps_flag && r.gps_flag !== "Normal";
+          const gpsBadge = isFake
+            ? `<span class="inline-block px-2 py-0.5 rounded-full badge-danger font-semibold" title="${r.gps_alasan || ""}">Mencurigakan</span>`
+            : `<span class="inline-block px-2 py-0.5 rounded-full badge-normal font-semibold">Normal</span>`;
+
+          const statusClass =
+            r.status === "Tepat Waktu" ? "badge-normal" :
+            (r.status === "Terlambat" || r.status === "Pulang Cepat") ? "badge-warn" :
+            "bg-sky-100 text-sky-900";
+
+          const selisihText = r.selisih_menit ? ` (${r.selisih_menit} mnt)` : "";
+          const devNote = r.perangkat_berbeda ? ` • <span class="text-amber-700 font-semibold">HP Lain</span>` : "";
+          const ketText = r.keterangan ? `${r.keterangan}${devNote}` : (`${r.device_id || "-"}${devNote}`);
+
+          const selfieBtn = r.selfie_base64
+            ? `<button type="button" data-idx="${idx}" class="btn-view-selfie px-2 py-1 rounded bg-teal-50 text-teal-800 border border-teal-200 font-semibold hover:bg-teal-100">Lihat</button>`
+            : `<span class="text-slate-400">-</span>`;
+
+          return `
+            <tr class="${isFake ? "bg-rose-50/40" : ""}">
+              <td class="py-2 px-2.5">${idx + 1}</td>
+              <td class="py-2 px-2.5 whitespace-nowrap font-mono">${r.tanggal || ""} <span class="font-bold">${r.jam || ""}</span></td>
+              <td class="py-2 px-2.5">
+                <div class="font-semibold text-slate-800">${r.nama || "-"}</div>
+                <div class="text-[11px] text-slate-500">${r.jabatan || ""}</div>
+              </td>
+              <td class="py-2 px-2.5 font-semibold">${r.jenis || "-"}</td>
+              <td class="py-2 px-2.5"><span class="inline-block px-2 py-0.5 rounded-full font-semibold ${statusClass}">${r.status || "-"}${selisihText}</span></td>
+              <td class="py-2 px-2.5">
+                <div>${r.jarak_meter !== null && r.jarak_meter !== undefined && r.jarak_meter !== "" ? r.jarak_meter + " m" : "-"}</div>
+                <div class="mt-0.5">${gpsBadge}</div>
+              </td>
+              <td class="py-2 px-2.5 text-[11px] text-slate-600 max-w-xs">${ketText}</td>
+              <td class="py-2 px-2.5 no-print">${selfieBtn}</td>
+            </tr>
+          `;
+        }).join("");
+
+        el.tbody.querySelectorAll(".btn-view-selfie").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const row = filteredRows[Number(btn.dataset.idx)];
+            if (!row) return;
+            el.modalTitle.textContent = `${row.nama} — ${row.jenis} (${row.tanggal} ${row.jam})`;
+            el.modalImg.src = row.selfie_base64 || "";
+            el.modalMeta.textContent = `Status: ${row.status} | Jarak: ${row.jarak_meter ?? "-"} m | GPS Flag: ${row.gps_flag || "Normal"}${row.gps_alasan ? " (" + row.gps_alasan + ")" : ""}`;
+            el.modal.classList.remove("hidden");
+          });
+        });
+      }
+
+      async function loadRekap() {
+        const mode = el.filterMode.value;
+        el.tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-500">Mengambil data absensi...</td></tr>`;
+
+        let dates = [];
+        if (mode === "HARIAN") {
+          const tgl = el.filterTanggal.value || window.APP_CONFIG.getTodayKey();
+          dates = [tgl];
+          el.printPeriode.textContent = `LAPORAN REKAPITULASI ABSENSI HARIAN — TANGGAL: ${tgl}`;
+        } else {
+          const ym = el.filterBulan.value || window.APP_CONFIG.getTodayKey().slice(0, 7);
+          dates = getDatesInMonth(ym);
+          el.printPeriode.textContent = `LAPORAN REKAPITULASI ABSENSI BULANAN — PERIODE: ${ym}`;
+        }
+
+        const lists = await Promise.all(dates.map((d) => window.FirebaseDB.fetchAbsenByDate(d)));
+        const merged = lists.flat();
+        merged.sort((a, b) => `${b.tanggal || ""} ${b.jam || ""}`.localeCompare(`${a.tanggal || ""} ${a.jam || ""}`));
+        allRows = merged;
+        applyFilters();
+      }
+
+      function exportExcel() {
+        if (!filteredRows.length) {
+          alert("Tidak ada data untuk di-export ke Excel.");
+          return;
+        }
+        const exportData = filteredRows.map((r, i) => ({
+          No: i + 1,
+          Tanggal: r.tanggal || "",
+          Jam: r.jam || "",
+          ID_Pegawai: r.id_pegawai || "",
+          Nama: r.nama || "",
+          Jabatan: r.jabatan || "",
+          Jenis: r.jenis || "",
+          Status: r.status || "",
+          Selisih_Menit: r.selisih_menit || 0,
+          Jarak_Meter: r.jarak_meter ?? "",
+          GPS_Flag: r.gps_flag || "Normal",
+          GPS_Alasan: r.gps_alasan || "",
+          Keterangan: r.keterangan || "",
+          Device_ID: r.device_id || ""
+        }));
+
+        const ws = XLSX.utils.json_to_sheet(exportData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Rekap_Absensi_BLUD");
+        const label = el.filterMode.value === "HARIAN" ? el.filterTanggal.value : el.filterBulan.value;
+        XLSX.writeFile(wb, `Rekap_Absensi_BLUD_${label || "Data"}.xlsx`);
+      }
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        const today = window.APP_CONFIG.getTodayKey();
+        el.filterTanggal.value = today;
+        el.filterBulan.value = today.slice(0, 7);
+        el.printTtdDate.textContent = new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
+
+        el.filterMode.addEventListener("change", () => {
+          const isHarian = el.filterMode.value === "HARIAN";
+          el.wrapTanggal.classList.toggle("hidden", !isHarian);
+          el.wrapBulan.classList.toggle("hidden", isHarian);
+        });
+
+        el.btnMuat.addEventListener("click", loadRekap);
+        el.filterNama.addEventListener("change", applyFilters);
+        el.filterStatus.addEventListener("change", applyFilters);
+        el.btnExport.addEventListener("click", exportExcel);
+        el.btnCetak.addEventListener("click", () => window.print());
+        el.btnCloseModal.addEventListener("click", () => el.modal.classList.add("hidden"));
+
+        await populatePegawaiFilter();
+        await loadRekap();
+      });
+    })();
+  </script>
+</body>
+</html>
